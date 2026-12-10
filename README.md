@@ -8,11 +8,8 @@ Data menu hanyalah contoh (dummy) di `menu.js`.
 
 ## Menjalankan
 ```bash
-python3 -m http.server 8000   # lalu buka http://localhost:8000
-```
-## Tes logika rekomendasi
-```bash
-node test.js
+python3 -m http.server 8000   # lalu buka http://localhost:8000 (atau buka index.html langsung)
 ```
 ## Struktur
-`index.html`, `style.css`, `app.js` (UI), `recommend.js` (logika), `menu.js` (data dummy), `test.js`.
+Semua kode (HTML, CSS, JS, dan data menu dummy) ada dalam satu file: `index.html`.
+Bisa langsung dibuka dengan klik dua kali di browser, tanpa server.
