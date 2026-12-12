@@ -1,4 +1,5 @@
 import { verifyPassword, randomToken, sha256 } from "./auth.js";
+import { api } from "./api.js";
 
 const SESSION_DAYS = 7;
 const MAX_GAGAL = 5;          // percobaan gagal per username
@@ -19,7 +20,7 @@ async function sesiAktif(req, env) {
   const token = getCookie(req, "sesi");
   if (!token) return null;
   return env.DB.prepare(
-    "SELECT u.username FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?"
+    "SELECT u.id, u.username, u.role FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?"
   ).bind(await sha256(token), Date.now()).first();
 }
 
@@ -67,8 +68,8 @@ export default {
     if (pathname === "/api/logout" && req.method === "POST") return logout(req, env);
 
     const sesi = await sesiAktif(req, env);
-    if (pathname === "/api/me") return sesi ? json({ username: sesi.username }) : json({ error: "Belum login" }, 401);
-    if (pathname.startsWith("/api/")) return json({ error: "Tidak ditemukan" }, 404);
+    if (pathname === "/api/me") return sesi ? json({ username: sesi.username, role: sesi.role }) : json({ error: "Belum login" }, 401);
+    if (pathname.startsWith("/api/")) return sesi ? api(req, env, sesi, new URL(req.url)) : json({ error: "Belum login" }, 401);
 
     if (pathname === "/login" || pathname === "/login.html") {
       if (sesi) return Response.redirect(new URL("/", req.url), 302); // sudah login
