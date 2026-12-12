@@ -25,6 +25,7 @@ npx wrangler dev
 ```
 ## Setup di Cloudflare (dilakukan manual, belum dijalankan)
 ```bash
+# (database menu-cuaca-db sudah dibuat dan dimigrasi; langkah d1 create/migrations/seed di bawah hanya untuk akun lain)
 npx wrangler d1 create menu-cuaca-db          # salin database_id ke wrangler.jsonc
 npx wrangler d1 migrations apply DB --remote
 node scripts/seed-user.mjs <username> <password> > seed.sql

@@ -11,8 +11,7 @@
     {
       "binding": "DB",
       "database_name": "menu-cuaca-db",
-      // Ganti dengan ID dari: npx wrangler d1 create menu-cuaca-db
-      "database_id": "GANTI-DENGAN-DATABASE-ID",
+      "database_id": "51f46696-654e-47fc-b50e-1e28ba3f16fb",
       "migrations_dir": "migrations"
     }
   ]
