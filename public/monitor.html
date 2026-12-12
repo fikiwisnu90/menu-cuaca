@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monitor Penjualan</title>
+  <style>
+:root { --bg:#f1f8f2; --card:#fff; --tx:#1f3326; --ac:#2e7d4f; --gelap:#14532d; --mut:#5f7a69; --garis:#e1efe5; --bahaya:#c0392b; --warn:#b7791f; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--tx); }
+header { background:linear-gradient(135deg,#14532d,#4caf78); color:#fff; padding:16px; }
+.atas { max-width:980px; margin:0 auto; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+header h1 { margin:0; font-size:1.3rem; }
+header select { font:inherit; padding:6px 10px; border-radius:999px; border:0; }
+nav { max-width:980px; margin:12px auto 0; display:flex; gap:6px; flex-wrap:wrap; }
+nav button { background:#ffffff26; color:#fff; border-color:transparent; }
+nav button.aktif { background:#fff; color:var(--gelap); }
+main { max-width:980px; margin:0 auto; padding:16px; display:grid; gap:14px; }
+.kartu { background:var(--card); border-radius:16px; padding:16px; box-shadow:0 2px 10px #0001; }
+.kartu h2 { margin:0 0 10px; font-size:1.05rem; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+.angka { background:#eef7f0; border-radius:12px; padding:12px 14px; }
+.angka small { color:var(--mut); display:block; }
+.angka b { font-size:1.3rem; display:block; } .angka span { font-size:.82rem; color:var(--mut); }
+button { font:inherit; border:1px solid #b9dcc6; background:#fff; border-radius:999px; padding:7px 14px; cursor:pointer; color:var(--tx); }
+button:hover { background:var(--ac); color:#fff; border-color:var(--ac); }
+button.aktif { background:var(--ac); color:#fff; border-color:var(--ac); }
+button.kecil { padding:3px 10px; font-size:.82rem; } button.bahaya:hover { background:var(--bahaya); border-color:var(--bahaya); }
+input, select { font:inherit; padding:8px 10px; border:1px solid #b9dcc6; border-radius:10px; min-width:0; }
+input:focus, select:focus { outline:2px solid var(--ac); }
+.form { display:flex; flex-wrap:wrap; gap:8px; align-items:end; }
+.form label { display:grid; gap:3px; font-size:.82rem; color:var(--mut); } .form input, .form select { width:150px; }
+table { width:100%; border-collapse:collapse; font-size:.92rem; }
+th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--garis); } th { color:var(--mut); font-weight:600; }
+td.n, th.n { text-align:right; } .tabel { overflow-x:auto; }
+.rendah { color:var(--bahaya); font-weight:700; } .ok { color:var(--ac); } .minus { color:var(--bahaya); }
+.alert { background:#fdecea; border:1px solid #f5c2bd; color:#8a2a20; border-radius:12px; padding:10px 14px; }
+.info { background:#fff8e6; border:1px solid #f1deaa; color:#6b4e0b; border-radius:12px; padding:10px 14px; font-size:.9rem; }
+.bar { height:16px; background:#e1efe5; border-radius:999px; overflow:hidden; } .bar > div { height:100%; background:var(--ac); }
+.tools { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+svg { width:100%; height:auto; display:block; } svg text { font-size:11px; fill:var(--mut); }
+.legend { font-size:.82rem; color:var(--mut); display:flex; gap:14px; margin-top:6px; } .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; }
+.kosong { text-align:center; color:var(--mut); padding:18px; }
+.hidden { display:none !important; }
+.catatan { text-align:center; color:var(--mut); font-size:.82rem; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="atas">
+    <h1>📊 Monitor Penjualan</h1>
+    <label>Masuk sebagai: <select id="peran"><option value="owner">Owner</option><option value="admin">Staff Admin</option></select></label>
+  </div>
+  <nav id="nav">
+    <button data-tab="ringkasan" class="aktif">Ringkasan</button>
+    <button data-tab="penjualan">Penjualan</button>
+    <button data-tab="stok">Stok Gudang</button>
+  </nav>
+</header>
+<main>
+
+<section id="tab-ringkasan" class="tab">
+  <div id="kosongInfo" class="info hidden" style="margin-bottom:14px">Belum ada data. Mulai dari tab <b>Stok Gudang</b> (tambah produk), lalu catat di tab <b>Penjualan</b> — atau <button class="kecil" id="contoh">muat data contoh</button> untuk melihat cara kerjanya.</div>
+  <div id="peringatan"></div>
+  <div class="grid" id="kartuPeriode" style="margin-bottom:14px"></div>
+  <div class="kartu" style="margin-bottom:14px">
+    <h2>Grafik penjualan</h2>
+    <div class="tools" id="periode">
+      <button data-p="harian" class="aktif">Harian</button><button data-p="mingguan">Mingguan</button><button data-p="bulanan">Bulanan</button>
+    </div>
+    <div id="grafik"></div>
+    <div class="legend"><span><i style="background:#4caf78"></i>Omzet</span><span class="owner-only"><i style="background:#14532d"></i>Laba kotor</span></div>
+    <div class="tabel" style="margin-top:10px"><table id="tabelPeriode"></table></div>
+  </div>
+  <div class="kartu owner-only" id="kartuModal" style="margin-bottom:14px">
+    <h2>Balik modal</h2>
+    <div class="form" style="margin-bottom:10px">
+      <label>Total modal awal (Rp)<input id="modalAwal" type="number" min="0" placeholder="mis. 20000000"></label>
+      <label>Biaya operasional/bulan (Rp)<input id="biayaOps" type="number" min="0" placeholder="gaji, sewa, listrik"></label>
+    </div>
+    <div id="modalHasil"></div>
+  </div>
+  <div class="kartu owner-only">
+    <h2>Untung per produk <small style="color:var(--mut);font-weight:400">— produk laku belum tentu untung</small></h2>
+    <div class="tabel"><table id="tabelProduk"></table></div>
+  </div>
+</section>
+
+<section id="tab-penjualan" class="tab hidden">
+  <div class="kartu" style="margin-bottom:14px">
+    <h2>Catat penjualan</h2>
+    <form class="form" id="formJual">
+      <label>Tanggal<input type="date" id="jTgl" required></label>
+      <label>Produk<select id="jProduk" required></select></label>
+      <label>Jumlah<input type="number" id="jQty" min="1" value="1" required style="width:90px"></label>
+      <button class="aktif">Simpan</button>
+    </form>
+    <div id="jPesan" style="margin-top:8px"></div>
+  </div>
+  <div class="kartu"><h2>Riwayat terbaru</h2><div class="tabel"><table id="tabelJual"></table></div></div>
+</section>
+
+<section id="tab-stok" class="tab hidden">
+  <div class="kartu" style="margin-bottom:14px">
+    <h2 id="judulProduk">Tambah produk</h2>
+    <form class="form" id="formProduk">
+      <input type="hidden" id="pId">
+      <label>Nama produk<input id="pNama" required></label>
+      <label>Stok<input type="number" id="pStok" min="0" value="0" style="width:90px" required></label>
+      <label>Batas stok menipis<input type="number" id="pMin" min="0" value="5" style="width:110px" required></label>
+      <label class="owner-only">Harga beli/modal (Rp)<input type="number" id="pBeli" min="0" value="0" required></label>
+      <label>Harga jual (Rp)<input type="number" id="pJual" min="0" required></label>
+      <button class="aktif">Simpan</button><button type="button" id="batalEdit" class="hidden">Batal</button>
+    </form>
+  </div>
+  <div class="kartu"><h2>Stok gudang</h2><div class="tabel"><table id="tabelStok"></table></div></div>
+</section>
+
+<p class="catatan">Data tersimpan di browser perangkat ini. Pilihan peran hanya mengatur tampilan (bukan pengaman). <span id="linkKembali"></span></p>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const KUNCI = "monitor-penjualan-v1";
+const rp = (n) => (n < 0 ? "−" : "") + "Rp " + Math.abs(Math.round(n)).toLocaleString("id-ID");
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+let db = { produk: [], jual: [], modal: 0, ops: 0, peran: "owner" };
+try { Object.assign(db, JSON.parse(localStorage.getItem(KUNCI) || "{}")); } catch {}
+const simpan = () => localStorage.setItem(KUNCI, JSON.stringify(db));
+const owner = () => db.peran === "owner";
+
+// ---- tanggal ----
+const pad = (n) => String(n).padStart(2, "0");
+const iso = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const parse = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const senin = (d) => { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+const hariIni = () => iso(new Date());
+const kunci = (tgl, p) => { const d = parse(tgl); return p === "harian" ? tgl : p === "mingguan" ? iso(senin(d)) : d.getFullYear() + "-" + pad(d.getMonth() + 1); };
+const BLN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+function daftarKunci(p) {
+  const out = [], n = p === "harian" ? 14 : p === "mingguan" ? 8 : 6, now = new Date();
+  for (let i = n - 1; i >= 0; i--) {
+    let d;
+    if (p === "harian") { d = new Date(now); d.setDate(d.getDate() - i); }
+    else if (p === "mingguan") { d = senin(now); d.setDate(d.getDate() - 7 * i); }
+    else d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const k = kunci(iso(d), p);
+    const label = p === "bulanan" ? BLN[d.getMonth()] + " " + String(d.getFullYear()).slice(2) : d.getDate() + " " + BLN[d.getMonth()];
+    out.push({ k, label: p === "mingguan" ? "Mgg " + label : label });
+  }
+  return out;
+}
+const total = (list) => list.reduce((a, s) => ({ omzet: a.omzet + s.qty * s.jual, laba: a.laba + s.qty * (s.jual - s.beli), unit: a.unit + s.qty }), { omzet: 0, laba: 0, unit: 0 });
+const dalam = (p, k) => db.jual.filter((s) => kunci(s.tgl, p) === k);
+
+// ---- render ----
+function tampilPeran() {
+  document.querySelectorAll(".owner-only").forEach((e) => e.classList.toggle("hidden", !owner()));
+  $("#peran").value = db.peran;
+}
+function ringkasan() {
+  $("#kosongInfo").classList.toggle("hidden", db.produk.length > 0 || db.jual.length > 0);
+  const rendah = db.produk.filter((p) => p.stok <= p.min);
+  $("#peringatan").innerHTML = rendah.length ? '<div class="alert" style="margin-bottom:14px">⚠️ <b>Stok menipis / habis:</b> ' + rendah.map((p) => esc(p.nama) + " (" + p.stok + ")").join(", ") + "</div>" : "";
+  const t = hariIni(), kartu = [["Hari ini", "harian", t], ["Minggu ini", "mingguan", kunci(t, "mingguan")], ["Bulan ini", "bulanan", kunci(t, "bulanan")]];
+  $("#kartuPeriode").innerHTML = kartu.map(([nm, p, k]) => { const r = total(dalam(p, k)); return '<div class="angka"><small>Penjualan ' + nm + "</small><b>" + rp(r.omzet) + "</b><span>" + r.unit + " unit" + (owner() ? " · laba kotor " + rp(r.laba) : "") + "</span></div>"; }).join("");
+  grafik(); modal(); produkTabel();
+}
+let periode = "harian";
+function grafik() {
+  const ks = daftarKunci(periode), data = ks.map((x) => ({ ...x, ...total(dalam(periode, x.k)) }));
+  const W = 640, H = 240, L = 8, B = 28, T = 18, tinggi = H - B - T, maks = Math.max(1, ...data.map((d) => d.omzet));
+  const lebar = (W - L) / data.length, bw = Math.min(owner() ? 22 : 34, lebar / (owner() ? 2.4 : 1.6));
+  let s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Grafik penjualan">';
+  for (let i = 0; i <= 4; i++) { const y = T + tinggi - (tinggi * i) / 4; s += '<line x1="0" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="#e1efe5"/>' + (i ? '<text x="2" y="' + (y - 3) + '">' + (maks * i / 4 >= 1e6 ? (maks * i / 4 / 1e6).toFixed(1).replace(".0", "") + " jt" : Math.round(maks * i / 4 / 1000) + " rb") + "</text>" : ""); }
+  data.forEach((d, i) => {
+    const cx = L + lebar * i + lebar / 2, h1 = (d.omzet / maks) * tinggi, h2 = (Math.max(0, d.laba) / maks) * tinggi;
+    const x1 = owner() ? cx - bw - 1 : cx - bw / 2;
+    s += '<rect x="' + x1 + '" y="' + (T + tinggi - h1) + '" width="' + bw + '" height="' + h1 + '" rx="3" fill="#4caf78"><title>' + d.label + ": omzet " + rp(d.omzet) + "</title></rect>";
+    if (owner()) s += '<rect x="' + (cx + 1) + '" y="' + (T + tinggi - h2) + '" width="' + bw + '" height="' + h2 + '" rx="3" fill="#14532d"><title>' + d.label + ": laba kotor " + rp(d.laba) + "</title></rect>";
+    s += '<text x="' + cx + '" y="' + (H - 10) + '" text-anchor="middle">' + d.label + "</text>";
+  });
+  $("#grafik").innerHTML = s + "</svg>";
+  $("#tabelPeriode").innerHTML = "<tr><th>Periode</th><th class='n'>Unit</th><th class='n'>Omzet</th>" + (owner() ? "<th class='n'>Laba kotor</th>" : "") + "</tr>" +
+    data.slice().reverse().map((d) => "<tr><td>" + d.label + "</td><td class='n'>" + d.unit + "</td><td class='n'>" + rp(d.omzet) + "</td>" + (owner() ? "<td class='n " + (d.laba < 0 ? "minus" : "") + "'>" + rp(d.laba) + "</td>" : "") + "</tr>").join("");
+}
+function modal() {
+  $("#modalAwal").value = db.modal || ""; $("#biayaOps").value = db.ops || "";
+  const all = total(db.jual);
+  if (!db.modal) { $("#modalHasil").innerHTML = '<div class="info">Isi total modal awal untuk melihat sudah berapa persen modal kembali.</div>'; return; }
+  const tgls = db.jual.map((s) => s.tgl).sort(), bulan = tgls.length ? Math.max(1, (parse(hariIni()) - parse(tgls[0])) / 86400000 / 30) : 0;
+  const opsTotal = db.ops * bulan, bersih = all.laba - opsTotal, pct = Math.max(0, Math.min(100, (bersih / db.modal) * 100));
+  const sisa = db.modal - bersih, rata = bulan ? bersih / bulan : 0;
+  let est = "";
+  if (sisa <= 0) est = "🎉 Modal sudah kembali.";
+  else if (rata > 0) est = "Dengan laju sekarang (≈ " + rp(rata) + "/bulan setelah biaya operasional), modal kembali sekitar <b>" + Math.ceil(sisa / rata) + " bulan lagi</b>.";
+  else est = '<span class="minus">Laba setelah biaya operasional belum positif — modal belum akan kembali pada laju sekarang.</span>';
+  $("#modalHasil").innerHTML = '<div class="bar"><div style="width:' + pct + '%"></div></div><p style="margin:8px 0 4px"><b>' + pct.toFixed(1).replace(".", ",") + "%</b> modal kembali · laba kotor " + rp(all.laba) + " − biaya operasional " + rp(opsTotal) + " = <b class='" + (bersih < 0 ? "minus" : "") + "'>" + rp(bersih) + "</b> dari modal " + rp(db.modal) + "</p><p style='margin:0'>" + est + "</p>";
+}
+function produkTabel() {
+  const per = {};
+  db.jual.forEach((s) => { const x = per[s.pid] ||= { nama: s.nama, qty: 0, omzet: 0, laba: 0 }; x.qty += s.qty; x.omzet += s.qty * s.jual; x.laba += s.qty * (s.jual - s.beli); });
+  const rows = Object.values(per).sort((a, b) => b.laba - a.laba);
+  $("#tabelProduk").innerHTML = rows.length ? "<tr><th>Produk</th><th class='n'>Terjual</th><th class='n'>Omzet</th><th class='n'>Laba kotor</th><th class='n'>Margin</th></tr>" + rows.map((r) => { const m = r.omzet ? (r.laba / r.omzet) * 100 : 0; return "<tr><td>" + esc(r.nama) + "</td><td class='n'>" + r.qty + "</td><td class='n'>" + rp(r.omzet) + "</td><td class='n " + (r.laba < 0 ? "minus" : "") + "'>" + rp(r.laba) + "</td><td class='n " + (m < 15 ? "minus" : "") + "'>" + m.toFixed(1).replace(".", ",") + "%</td></tr>"; }).join("") : "<tr><td class='kosong'>Belum ada penjualan.</td></tr>";
+}
+function penjualan() {
+  const sel = $("#jProduk"), cur = sel.value;
+  sel.innerHTML = db.produk.length ? db.produk.map((p) => '<option value="' + p.id + '">' + esc(p.nama) + " (stok " + p.stok + ")</option>").join("") : '<option value="">— tambah produk dulu —</option>';
+  if (cur) sel.value = cur;
+  const rows = db.jual.slice().sort((a, b) => (b.tgl + b.id).localeCompare(a.tgl + a.id)).slice(0, 40);
+  $("#tabelJual").innerHTML = rows.length ? "<tr><th>Tanggal</th><th>Produk</th><th class='n'>Jml</th><th class='n'>Total</th><th></th></tr>" + rows.map((s) => "<tr><td>" + s.tgl + "</td><td>" + esc(s.nama) + "</td><td class='n'>" + s.qty + "</td><td class='n'>" + rp(s.qty * s.jual) + "</td><td class='n'><button class='kecil bahaya' data-hapus='" + s.id + "'>Batalkan</button></td></tr>").join("") : "<tr><td class='kosong'>Belum ada penjualan.</td></tr>";
+}
+function stok() {
+  $("#tabelStok").innerHTML = db.produk.length ? "<tr><th>Produk</th><th class='n'>Stok</th>" + (owner() ? "<th class='n'>Harga beli</th>" : "") + "<th class='n'>Harga jual</th>" + (owner() ? "<th class='n'>Margin</th>" : "") + "<th></th></tr>" + db.produk.map((p) => { const m = p.jual ? ((p.jual - p.beli) / p.jual) * 100 : 0, r = p.stok <= p.min; return "<tr><td>" + esc(p.nama) + "</td><td class='n " + (r ? "rendah" : "") + "'>" + p.stok + (r ? " ⚠️" : "") + "</td>" + (owner() ? "<td class='n'>" + rp(p.beli) + "</td>" : "") + "<td class='n'>" + rp(p.jual) + "</td>" + (owner() ? "<td class='n " + (m < 15 ? "minus" : "") + "'>" + m.toFixed(1).replace(".", ",") + "%</td>" : "") + "<td class='n'><button class='kecil' data-tambah='" + p.id + "'>+ Stok</button> <button class='kecil' data-edit='" + p.id + "'>Ubah</button> <button class='kecil bahaya' data-del='" + p.id + "'>Hapus</button></td></tr>"; }).join("") : "<tr><td class='kosong'>Belum ada produk.</td></tr>";
+}
+const semua = () => { tampilPeran(); ringkasan(); penjualan(); stok(); };
+
+// ---- aksi ----
+$("#nav").onclick = (e) => { const t = e.target.dataset.tab; if (!t) return; document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("aktif", b.dataset.tab === t)); document.querySelectorAll(".tab").forEach((s) => s.classList.toggle("hidden", s.id !== "tab-" + t)); };
+$("#periode").onclick = (e) => { const p = e.target.dataset.p; if (!p) return; periode = p; document.querySelectorAll("#periode button").forEach((b) => b.classList.toggle("aktif", b.dataset.p === p)); grafik(); };
+$("#peran").onchange = (e) => { db.peran = e.target.value; simpan(); semua(); };
+$("#modalAwal").oninput = (e) => { db.modal = Math.max(0, +e.target.value || 0); simpan(); modalSaja(); };
+$("#biayaOps").oninput = (e) => { db.ops = Math.max(0, +e.target.value || 0); simpan(); modalSaja(); };
+function modalSaja() { const a = $("#modalAwal").value, b = $("#biayaOps").value; modal(); $("#modalAwal").value = a; $("#biayaOps").value = b; }
+
+$("#formJual").onsubmit = (e) => {
+  e.preventDefault();
+  const p = db.produk.find((x) => x.id === $("#jProduk").value), q = parseInt($("#jQty").value, 10), pesan = $("#jPesan");
+  if (!p) { pesan.innerHTML = '<span class="minus">Pilih produk dulu.</span>'; return; }
+  if (!(q > 0)) { pesan.innerHTML = '<span class="minus">Jumlah harus lebih dari 0.</span>'; return; }
+  if (q > p.stok) { pesan.innerHTML = '<span class="minus">Stok ' + esc(p.nama) + " hanya " + p.stok + ".</span>"; return; }
+  p.stok -= q; db.jual.push({ id: uid(), tgl: $("#jTgl").value, pid: p.id, nama: p.nama, qty: q, jual: p.jual, beli: p.beli });
+  simpan(); pesan.innerHTML = '<span class="ok">✓ Tersimpan, stok ' + esc(p.nama) + " sekarang " + p.stok + ".</span>"; $("#jQty").value = 1; semua();
+};
+$("#tabelJual").onclick = (e) => { const id = e.target.dataset.hapus; if (!id || !confirm("Batalkan penjualan ini? Stok akan dikembalikan.")) return; const s = db.jual.find((x) => x.id === id), p = db.produk.find((x) => x.id === s.pid); if (p) p.stok += s.qty; db.jual = db.jual.filter((x) => x.id !== id); simpan(); semua(); };
+
+function resetForm() { $("#formProduk").reset(); $("#pId").value = ""; $("#judulProduk").textContent = "Tambah produk"; $("#batalEdit").classList.add("hidden"); }
+$("#batalEdit").onclick = resetForm;
+$("#formProduk").onsubmit = (e) => {
+  e.preventDefault();
+  const v = { nama: $("#pNama").value.trim(), stok: +$("#pStok").value, min: +$("#pMin").value, beli: owner() ? +$("#pBeli").value : undefined, jual: +$("#pJual").value }, id = $("#pId").value;
+  if (!v.nama) return;
+  if (id) { const p = db.produk.find((x) => x.id === id); Object.assign(p, v.beli === undefined ? { ...v, beli: p.beli } : v); }
+  else db.produk.push({ id: uid(), ...v, beli: v.beli ?? 0 });
+  simpan(); resetForm(); semua();
+};
+$("#tabelStok").onclick = (e) => {
+  const d = e.target.dataset, p = db.produk.find((x) => x.id === (d.tambah || d.edit || d.del));
+  if (!p) return;
+  if (d.tambah) { const n = parseInt(prompt("Tambah stok " + p.nama + " sebanyak:", "10"), 10); if (n > 0) { p.stok += n; simpan(); semua(); } }
+  else if (d.edit) { $("#pId").value = p.id; $("#pNama").value = p.nama; $("#pStok").value = p.stok; $("#pMin").value = p.min; $("#pBeli").value = p.beli; $("#pJual").value = p.jual; $("#judulProduk").textContent = "Ubah produk"; $("#batalEdit").classList.remove("hidden"); $("#pNama").focus(); }
+  else if (d.del && confirm("Hapus produk " + p.nama + "? Riwayat penjualan tetap ada.")) { db.produk = db.produk.filter((x) => x.id !== p.id); simpan(); semua(); }
+};
+$("#contoh").onclick = () => {
+  const P = [["Kopi Susu", 40, 10, 8000, 18000], ["Roti Bakar", 25, 8, 7000, 15000], ["Teh Botol", 60, 10, 3500, 5000], ["Mie Instan Spesial", 8, 10, 9000, 10000]];
+  db.produk = P.map(([nama, stok, min, beli, jual]) => ({ id: uid(), nama, stok, min, beli, jual }));
+  db.jual = []; const now = new Date();
+  for (let i = 59; i >= 0; i--) { const d = new Date(now); d.setDate(d.getDate() - i); db.produk.forEach((p, j) => { const q = ((i * 7 + j * 3) % 6) + (j === 2 ? 5 : 1); db.jual.push({ id: uid(), tgl: iso(d), pid: p.id, nama: p.nama, qty: q, jual: p.jual, beli: p.beli }); }); }
+  db.modal = 15000000; db.ops = 3000000; simpan(); semua();
+};
+$("#jTgl").value = hariIni();
+if (location.protocol.startsWith("http")) $("#linkKembali").innerHTML = '<a href="/">← Kembali ke menu</a>';
+semua();
+</script>
+</body>
+</html>
