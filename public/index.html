@@ -37,12 +37,16 @@ h2 { margin:28px 0 12px; }
 @keyframes goyang { 0%,100% { transform:rotate(-2deg) } 50% { transform:rotate(2deg) translateY(-3px) } }
 @keyframes uap { 0%,100% { opacity:.2 } 50% { opacity:1 } }
 @media (prefers-reduced-motion:reduce) { .dino,.uap { animation:none } }
+.user { margin-top:10px; font-size:.9rem; }
+.user button { padding:3px 12px; background:transparent; color:#fff; border-color:#ffffff99; }
+.user button:hover { background:#fff; color:#14532d; }
 </style>
 </head>
 <body>
   <header>
     <h1>☕ Kedai Kopi Senja</h1>
     <p>Rekomendasi menu sesuai cuaca hari ini</p>
+    <div class="user">Halo, <b id="nama">…</b> · <button id="keluar">Keluar</button></div>
   </header>
   <main>
     <section class="cuaca-box">
@@ -197,6 +201,9 @@ $("#manual").addEventListener("click", (e) => { const k = e.target.dataset.k; if
 $("#lokasi").addEventListener("click", deteksiLokasi);
 renderMenuLengkap();
 deteksiLokasi();
+
+fetch("/api/me").then((r) => r.json()).then((d) => ($("#nama").textContent = d.username || ""));
+$("#keluar").addEventListener("click", async () => { await fetch("/api/logout", { method: "POST" }); location.href = "/login"; });
 </script>
 </body>
 </html>

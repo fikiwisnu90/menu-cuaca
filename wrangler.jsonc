@@ -1,0 +1,19 @@
+{
+  "name": "menu-cuaca",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "menu-cuaca-db",
+      // Ganti dengan ID dari: npx wrangler d1 create menu-cuaca-db
+      "database_id": "GANTI-DENGAN-DATABASE-ID",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
