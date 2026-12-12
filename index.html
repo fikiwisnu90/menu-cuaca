@@ -29,6 +29,14 @@ h2 { margin:28px 0 12px; }
 #semua li { display:flex; justify-content:space-between; padding:10px 14px; border-bottom:1px solid #e1efe5; }
 #semua li:last-child { border:0; }
 .catatan { text-align:center; color:var(--mut); font-size:.85rem; margin-top:28px; }
+.maskot { display:flex; align-items:center; gap:10px; margin-top:14px; }
+.dino { width:110px; flex:none; animation:goyang 2.4s ease-in-out infinite; transform-origin:50% 100%; }
+.uap { animation:uap 2s ease-in-out infinite; }
+.gelembung { position:relative; background:var(--card); border-radius:14px; padding:12px 16px; box-shadow:0 2px 8px #0001; }
+.gelembung::before { content:""; position:absolute; left:-8px; top:50%; margin-top:-8px; border:8px solid transparent; border-left:0; border-right-color:var(--card); }
+@keyframes goyang { 0%,100% { transform:rotate(-2deg) } 50% { transform:rotate(2deg) translateY(-3px) } }
+@keyframes uap { 0%,100% { opacity:.2 } 50% { opacity:1 } }
+@media (prefers-reduced-motion:reduce) { .dino,.uap { animation:none } }
 </style>
 </head>
 <body>
@@ -40,6 +48,24 @@ h2 { margin:28px 0 12px; }
     <section class="cuaca-box">
       <div id="cuaca">Memeriksa cuaca…</div>
       <button id="lokasi" title="Deteksi ulang lokasi">📍 Lokasi saya</button>
+    </section>
+    <section class="maskot">
+      <svg class="dino" viewBox="0 0 140 120" role="img" aria-label="Dinosaurus kecil memegang kopi">
+  <path d="M10 78 Q-4 70 8 58 Q20 68 34 70 Z" fill="#2e7d4f"/>
+  <ellipse cx="62" cy="76" rx="38" ry="30" fill="#4caf78"/>
+  <ellipse cx="64" cy="86" rx="24" ry="19" fill="#bfe6cc"/>
+  <path d="M40 50 L46 38 L52 50 M54 46 L61 33 L67 46 M68 46 L75 34 L80 48" fill="#2e7d4f"/>
+  <path d="M78 66 Q84 22 112 26 Q132 28 130 50 Q128 66 108 64 Q96 64 94 78 Z" fill="#4caf78"/>
+  <circle cx="112" cy="40" r="4.5" fill="#fff"/><circle cx="113.5" cy="40" r="2.3" fill="#14532d"/>
+  <path d="M110 53 Q118 58 126 52" stroke="#14532d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <circle cx="122" cy="47" r="3" fill="#f4a3a3" opacity=".7"/>
+  <rect x="86" y="72" width="24" height="22" rx="4" fill="#fff" stroke="#7a3b12" stroke-width="2.5"/>
+  <path d="M110 77 q9 2 0 12" fill="none" stroke="#7a3b12" stroke-width="2.5"/>
+  <rect x="88" y="74" width="20" height="7" fill="#7a3b12"/>
+  <path class="uap" d="M92 66 q-4-6 0-11 M100 66 q-4-6 0-11" stroke="#5f7a69" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <rect x="46" y="98" width="12" height="16" rx="5" fill="#2e7d4f"/><rect x="70" y="98" width="12" height="16" rx="5" fill="#2e7d4f"/>
+</svg>
+      <div class="gelembung" id="gelembung">Halo! Aku Dino, barista Kedai Senja 🦖</div>
     </section>
     <div class="manual-label">Atau pilih cuaca manual:</div>
     <div id="manual"></div>
@@ -134,7 +160,8 @@ function tampilkan(kondisi, info) {
       <div class="meta"><span class="tag">${m.kategori}</span><span class="tag">${m.suhu === "dingin" ? "❄️ Dingin" : "♨️ Hangat"}</span></div>
       <div class="harga">${rupiah(m.harga)}</div>
     </article>`).join("");
-  document.querySelectorAll("#manual button").forEach((b) => b.classList.toggle("aktif", b.dataset.k === kondisi));
+  $("#gelembung").textContent = "Dino bilang: " + L.pesan + " 🦖";
+    document.querySelectorAll("#manual button").forEach((b) => b.classList.toggle("aktif", b.dataset.k === kondisi));
 }
 
 function renderMenuLengkap() {
